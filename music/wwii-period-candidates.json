@@ -1,7 +1,7 @@
 {
   "version": 1,
   "phase": "23C.6",
-  "updated_on": "2026-11-23",
+  "updated_on": "2026-11-30",
   "scope": "Actual 1939-1945 source recordings and wartime performances; research only; do not add to playable radio until exact audio file and all underlying rights cleared",
   "rights_rule": "public_domain_or_explicit_free_reuse_only",
   "items": [
@@ -204,7 +204,7 @@
       "commercial_streaming_redistribution_approved": false
     },
     {
-      "kind": "authentic older historical recording",
+      "kind": "modern interpretation of period-appropriate composition",
       "title": "The Stars and Stripes Forever",
       "performer": "United States Navy Ceremonial Band",
       "recording_date": "before 2003-05-06 (exact session unknown)",
@@ -238,6 +238,72 @@
       "reason": "Composition/lyrics rights and original publication not cleared; LOC streaming permission does not grant independent site redistribution.",
       "checksum_sha256": null,
       "commercial_streaming_redistribution_approved": false
+    },
+    {
+      "status": "excluded_unverified",
+      "checksum_sha256": null,
+      "commercial_streaming_redistribution_approved": false,
+      "title": "The United States Marine Corps Band circa 1942",
+      "kind": "wartime audiovisual candidate",
+      "performer": "U.S. Marine Corps Band (attributed)",
+      "recording_date": "1942 (source attribution)",
+      "duration_seconds": 569,
+      "source_url": "https://commons.wikimedia.org/wiki/File:The_United_States_Marine_Corps_Band_circa_1942.webm",
+      "recording_rights_evidence": "Commons asserts film copyright nonrenewal; upload sourced from YouTube, not original archive.",
+      "composition_rights_evidence": "No itemized cue sheet or separate composition clearance.",
+      "reason": "Original publication and master chain not established; no isolated complete musical performance verified.",
+      "station_fit": "United States"
+    },
+    {
+      "status": "excluded_unverified",
+      "checksum_sha256": null,
+      "commercial_streaming_redistribution_approved": false,
+      "title": "WWII era U.S. military service songs",
+      "kind": "postwar-dated audiovisual compilation of wartime material",
+      "performer": "Conrad Thibault; Robert Weede; other performers unverified",
+      "recording_date": "Individual sessions unknown; compilation dated 1946",
+      "duration_seconds": 587,
+      "source_url": "https://commons.wikimedia.org/wiki/File:WWII_ERA_U.S._MILITARY_SERVICE_SONGS_ANCHORS_AWEIGH_MARINE_HYMN_CAISSONS_ROLLING_ALONG.webm",
+      "recording_rights_evidence": "Commons asserts nonrenewal and government video provenance; YouTube-derived copy.",
+      "composition_rights_evidence": "Commons identifies early compositions for Anchors Aweigh and Caissons; exact lyric versions, arrangements and all cues not independently established.",
+      "reason": "No authoritative original master or individual complete track verification.",
+      "station_fit": "United States"
+    },
+    {
+      "status": "excluded_unverified",
+      "checksum_sha256": null,
+      "commercial_streaming_redistribution_approved": false,
+      "title": "Baltimore Centennial March",
+      "kind": "authentic older historical recording",
+      "performer": "Conway's Band; Patrick Conway",
+      "recording_date": "1916-07-11",
+      "original_publication": "Victor 18241-A, matrix B-18067, April 1917",
+      "composition": "Victor Herbert (1859–1924)",
+      "duration_seconds": 141,
+      "source_url": "https://commons.wikimedia.org/wiki/File:Victor-18241a-b18067.ogg",
+      "download_url": "https://commons.wikimedia.org/wiki/Special:Redirect/file/Victor-18241a-b18067.ogg",
+      "recording_rights_evidence": "Swiss Foundation Public Domain collection identifies exact Victor issue and April 1917 release; pre-1923 US published recording rule applies.",
+      "composition_rights_evidence": "Composer identified; exact score publication and arrangement rights not independently checked.",
+      "file_provenance": "Swiss Foundation Public Domain transfer, Commons Ogg 16.45 MB; bytes not independently verified.",
+      "reason": "Exact composition publication and file checksum remain unverified.",
+      "station_fit": "United States"
+    },
+    {
+      "status": "excluded_unverified",
+      "checksum_sha256": null,
+      "commercial_streaming_redistribution_approved": false,
+      "title": "The Army Song (Band and Chorus)",
+      "kind": "modern interpretation",
+      "performer": "United States Army Band Pershing's Own",
+      "recording_date": "2013",
+      "composition": "John Philip Sousa; adaptation and lyrics Harold W. Arberg (1956)",
+      "duration_seconds": 65,
+      "source_url": "https://commons.wikimedia.org/wiki/File:The_Army_Song_-_Band_and_Chorus_-_United_States_Army_Band.mp3",
+      "download_url": "https://commons.wikimedia.org/wiki/Special:Redirect/file/The_Army_Song_-_Band_and_Chorus_-_United_States_Army_Band.mp3",
+      "recording_rights_evidence": "Commons identifies official-duty US Army performance and recording.",
+      "composition_rights_evidence": "Commons identifies public-domain Sousa composition and official-duty 1956 adaptation/lyrics; latter postdates game period.",
+      "reason": "Postwar lyrics, modern master, independent checksum and international rights not verified.",
+      "station_fit": "United States; not suitable for strict wartime programming"
     }
   ],
   "discovery_sources": [
@@ -247,5 +313,5 @@
     "https://www.loc.gov/collections/national-jukebox/about-this-collection/rights-and-access/",
     "https://www.loc.gov/programs/national-recording-preservation-board/recording-registry/listen-to-registry-titles/"
   ],
-  "audit_note": "2026-11-23: Item-specific Commons composition and PD-USGov master assertions reviewed for three full-length modern military performances; all remain excluded_unverified pending exact master checksum/original provenance confirmation. LOC 1921 Hungarian recording excluded for composition and redistribution evidence gaps. No new WWII-era recording cleared; no audio or playlists changed."
+  "audit_note": "2026-11-30: reviewed two wartime-related audiovisual compilations, one 1917 Victor release, and one modern Army performance. All excluded_unverified; no new clearance, no audio or playlist changes. Corrected classification of Navy Band Stars and Stripes Forever to modern interpretation."
 }
