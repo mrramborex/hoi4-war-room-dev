@@ -8,7 +8,7 @@ on:
         options:
           - oversized_flac
           - all
-        default: oversized_flac
+        default: all
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,35 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+      - name: Validate manifest and radio scripts
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess, tempfile, urllib.parse
+          j=json.load(open('audio-manifest.json'))
+          assert len(j['stations'])==65
+          for country, tracks in j['stations'].items():
+              assert tracks, country
+              assert len({t['src'] for t in tracks})==len(tracks), country
+              for t in tracks:
+                  assert t['title'].strip(), country
+                  src=t['src']
+                  if src.startswith('audio/'):
+                      p=pathlib.Path(src)
+                      assert p.resolve().is_relative_to(pathlib.Path('audio').resolve()) and p.is_file() and p.stat().st_size, src
+                  else:
+                      u=urllib.parse.urlsplit(src)
+                      assert u.scheme=='https' and u.hostname in ('upload.wikimedia.org','commons.wikimedia.org','data.labs.loc.gov','tile.loc.gov') and not (u.username or u.password or u.port or u.query or u.fragment), src
+          html=pathlib.Path('radio.html').read_text()
+          scripts=re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>',html,re.S|re.I)
+          assert scripts
+          with tempfile.TemporaryDirectory() as tmp:
+              for i,script in enumerate(scripts):
+                  if not script.strip(): continue
+                  p=pathlib.Path(tmp)/f'script{i}.js'
+                  p.write_text(script)
+                  subprocess.run(['node','--check',str(p)],check=True)
+          print('Manifest and inline JavaScript syntax checks passed')
+          PY
       - name: Install and verify audio tools
         run: |
           sudo apt-get update
@@ -49,7 +78,7 @@ jobs:
                           row['dns']='local'
                       else:
                           u=urllib.parse.urlsplit(src)
-                          if u.scheme!='https' or u.hostname not in ('upload.wikimedia.org','commons.wikimedia.org','data.labs.loc.gov'): raise ValueError('unexpected source')
+                          if u.scheme!='https' or u.hostname not in ('upload.wikimedia.org','commons.wikimedia.org','data.labs.loc.gov','tile.loc.gov'): raise ValueError('unexpected source')
                           try:
                               socket.getaddrinfo(u.hostname,443)
                               row['dns']='resolved'
