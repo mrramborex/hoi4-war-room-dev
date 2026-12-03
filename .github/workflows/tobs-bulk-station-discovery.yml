@@ -1,0 +1,46 @@
+name: TOBS bulk station discovery
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Discover historical audio candidates
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.parse, time, re
+          manifest=json.load(open("audio-manifest.json"))
+          queries={"Canada":["Maple Leaf Forever","Canadian songs"],"Australia":["Waltzing Matilda","Australian songs"],"New Zealand":["Maori songs","New Zealand songs"],"Belgium":["Belgian songs","Brabançonne"],"Iceland":["Icelandic songs"],"Latvia":["Latvian songs"],"Switzerland":["Swiss songs","Swiss military band"],"Chile":["Chilean songs","cueca"],"Paraguay":["Paraguayan songs"],"Ethiopia":["Ethiopian music"],"Aussa":["Afar music"],"Afghanistan":["Afghan music"]}
+          results={}
+          errors=[]
+          for station,terms in queries.items():
+              found={}
+              for term in terms:
+                  try:
+                      params=dict(action="query",generator="search",gsrnamespace=6,gsrsearch=term+" filetype:audio",gsrlimit=40,prop="imageinfo",iiprop="url|mime|size|extmetadata",format="json")
+                      req=urllib.request.Request("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params),headers={"User-Agent":"TOBSArchiveDiscovery/1.0 (https://github.com/mrramborex/hoi4-war-room-dev)"})
+                      with urllib.request.urlopen(req,timeout=45) as response: data=json.load(response)
+                      for page in data.get("query",{}).get("pages",{}).values():
+                          info=page.get("imageinfo",[{}])[0]
+                          if not info.get("mime","").startswith("audio/"): continue
+                          meta=info.get("extmetadata",{})
+                          desc=re.sub("<[^>]+>"," ",meta.get("ImageDescription",{}).get("value",""))
+                          date=meta.get("DateTimeOriginal",{}).get("value","")
+                          years=sorted(set(re.findall(r"\b(?:18[7-9][0-9]|19[0-3][0-9]|194[0-5])\b",page["title"]+" "+date+" "+desc)))
+                          if not years: continue
+                          found[page["title"]]={"file":page["title"],"url":info.get("url"),"source":info.get("descriptionurl"),"bytes":info.get("size"),"date_metadata":date,"possible_years":years,"license":meta.get("LicenseShortName",{}).get("value",""),"description":desc[:1800]}
+                  except Exception as e: errors.append({"station":station,"query":term,"error":str(e)})
+                  time.sleep(1)
+              results[station]=list(found.values())
+              print(station,len(found),"candidates")
+          with open("bulk-station-report.json","w") as f: json.dump({"candidates":results,"errors":errors},f,ensure_ascii=False,indent=2)
+          print("Total candidates:",sum(map(len,results.values())))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tobs-bulk-station-report
+          path: bulk-station-report.json
