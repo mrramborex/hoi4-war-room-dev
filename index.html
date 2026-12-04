@@ -3350,12 +3350,45 @@ header.war-header .topnav .navbtn{width:100%!important;min-width:0!important;mar
 #wrAmbiance{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;padding:10px 14px;border:1px solid #736549;background:#1b241a;color:#e8dfc4;font:12px/1.4 var(--document);min-width:0}
 #wrAmbiance strong{font:700 12px var(--display);letter-spacing:.8px}
 #wrAmbiance .amb-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-#wrAmbiance button{min-height:44px;padding:6px 12px;background:#303c27;border:1px solid #aa925c;color:#fff1ce;border-radius:3px;cursor:pointer}
-#wrAmbiance button[aria-pressed=true]{background:#53653b}
+#wrAmbiance button{min-height:44px;padding:6px 12px;background:#20231d;border:1px solid #80775f;color:#fff1ce;border-radius:3px;cursor:pointer}
+#wrAmbiance button[aria-pressed=true]{background:#53653b;border-color:#a6bd78;box-shadow:inset 0 0 8px #a4c77530}
 #wrAmbiance input{width:90px;accent-color:#b69b58}
 #wrAmbiance label{color:#e8dfc4}
 #wrAmbianceStatus{color:#c6bfa6;flex-basis:100%;font-size:11px}
 @media(max-width:620px){#wrAmbiance{padding:10px;gap:6px}#wrAmbiance .amb-controls{width:100%}}
+
+/* Phase 24D — final mobile layout authority; desktop unchanged. */
+@media(max-width:820px){
+ header.war-header.phase17b-benchmark{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;height:auto!important;min-height:0!important;padding:10px 10px 8px!important}
+ header.war-header.phase17b-benchmark .war-brand-unified{width:100%!important;height:auto!important;min-height:0!important;padding:8px 0!important;justify-content:center!important}
+ header.war-header.phase17b-benchmark .topnav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;gap:5px!important;margin:0!important;padding:0!important;overflow:visible!important;border:0!important}
+ header.war-header.phase17b-benchmark .topnav .navbtn:nth-child(n){grid-column:auto!important;grid-row:auto!important;width:100%!important;min-width:0!important;min-height:48px!important;height:48px!important;margin:0!important;padding:6px!important;border:1px solid #655b42!important;border-radius:4px!important;transform:none!important}
+ header.war-header.phase17b-benchmark .topnav .navlabel{padding:0!important;width:100%!important}
+ header.war-header.phase17b-benchmark .topnav .navlabel b{font-size:clamp(10px,2.8vw,13px)!important;line-height:1.25!important;letter-spacing:.2px!important}
+ #generator{grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;gap:14px!important;padding:14px 10px 24px!important}
+ #generator>.steam-sync-home,#generator>.generator-console,#generator>.command-panel{order:0!important;grid-column:1!important;grid-row:auto!important;min-width:0!important;width:100%!important}
+ #generator>.command-panel{position:relative!important;top:auto!important}
+ #generator .generator-console-head h2{font-size:clamp(20px,5.2vw,29px)!important}
+ #generator .selector-command .spin{min-height:48px!important;font-size:12px!important;line-height:1.25!important}
+ #generator .command-panel .v2-mode-button{min-height:44px!important;font-size:11px!important}
+ #generator .command-panel .command-field select,#generator .steam-sync-form input{font-size:16px!important}
+ #generator .command-panel .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
+ #generator .command-panel .legend>b{grid-column:1/-1}
+ #generator .command-panel .legend p{margin:0!important;font-size:12px!important}
+ #generator .command-panel .command-footnote{font-size:12px!important;line-height:1.5!important}
+ #generator .steam-sync-home .steam-sync-summary{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #generator .steam-sync-home .steam-sync-summary>*{min-width:0!important}
+ #wrAmbiance .amb-controls{flex-wrap:wrap!important}
+ #wrAmbiance button{min-height:44px}
+ body #devBanner{position:relative!important;inset:auto!important;width:100%!important;padding:7px 8px!important;box-sizing:border-box!important;z-index:1!important}
+ body #devRadioLaunch{bottom:max(9px,env(safe-area-inset-bottom))!important;right:max(9px,env(safe-area-inset-right))!important;min-height:44px!important}
+ #warRoomFooter{padding-bottom:64px!important}
+}
+@media(max-width:380px){
+ #generator .selector-command .spin{font-size:11px!important}
+ #generator .command-panel .legend{grid-template-columns:1fr!important}
+}
+@media(prefers-reduced-motion:reduce){#wrAmbiance button{transition:none!important}}
 </style>
 </head><body>
 <header class="war-header phase17b-benchmark">
@@ -14088,7 +14121,7 @@ window.HOI4WarRoomPhase18MPerformanceAudit=warRoomPhase18MPerformanceAudit;
 
 <section id="wrAmbiance" aria-label="Headquarters ambiance">
  <div><strong>HEADQUARTERS AMBIANCE</strong><div>Recreated WWII wireless headquarters · static, Morse signals & teleprinter</div></div>
- <div class="amb-controls"><button id="wrAmbianceToggle" type="button" aria-pressed="true">SOUND ON</button><label for="wrAmbianceVolume">Volume</label><input id="wrAmbianceVolume" type="range" min="0" max="100" value="50"><output id="wrAmbianceLevel" for="wrAmbianceVolume">50%</output></div>
+ <div class="amb-controls"><button id="wrAmbianceToggle" type="button" aria-label="Audio off — disable ambiance" aria-pressed="true">AUDIO OFF</button><label for="wrAmbianceVolume">Volume</label><input id="wrAmbianceVolume" type="range" min="0" max="100" value="50"><output id="wrAmbianceLevel" for="wrAmbianceVolume">50%</output></div>
  <div id="wrAmbianceStatus" role="status">On · sound starts after your first click or tap.</div>
 </section>
 <footer class="war-room-footer" id="warRoomFooter">
@@ -14185,7 +14218,7 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
  const prefKey='wr.ambiance.enabled.v1';try{enabled=localStorage.getItem(prefKey)!=='off'}catch{}
  try{const saved=localStorage.getItem(key);if(saved!==null&&Number.isFinite(+saved))volume.value=String(Math.max(0,Math.min(100,+saved)))}catch{}
  function updateVolume(){level.textContent=volume.value+'%';if(gain&&ctx)gain.gain.setTargetAtTime(Number(volume.value)/100*.65,ctx.currentTime,.04)}
- function paint(message){toggle.setAttribute('aria-pressed',String(enabled));toggle.textContent=enabled?'SOUND ON':'SOUND OFF';status.textContent=message}
+ function paint(message){toggle.setAttribute('aria-pressed',String(enabled));toggle.setAttribute('aria-label',enabled?'Audio off — disable ambiance':'Audio on — enable ambiance');toggle.textContent=enabled?'AUDIO OFF':'AUDIO ON';status.textContent=message}
  function stop(message='Paused · ambiance will resume when available.'){
   generation++;active=false;starting=false;
   if(gain&&ctx){gain.gain.cancelScheduledValues(ctx.currentTime);gain.gain.setValueAtTime(0,ctx.currentTime)}
@@ -14251,6 +14284,14 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
  window.addEventListener('pageshow',reconcile);
  syncPanel();
 
+})();
+</script>
+
+<script id="wrMobileLayout24D">
+(()=>{const mq=window.matchMedia('(max-width:820px)'),main=document.getElementById('generator'),steam=main?.querySelector(':scope > .steam-sync-home'),consolePanel=main?.querySelector(':scope > .generator-console'),parameters=main?.querySelector(':scope > .command-panel'),banner=document.getElementById('devBanner'),header=document.querySelector('header.war-header');if(!main||!steam||!consolePanel||!parameters)return;
+const bannerHome=banner?.parentNode,bannerNext=banner?.nextSibling;
+function layout(){if(mq.matches){if(main.firstElementChild!==consolePanel)main.prepend(consolePanel);if(consolePanel.nextElementSibling!==parameters)consolePanel.after(parameters);if(banner&&header&&banner.nextElementSibling!==header)header.before(banner)}else{if(main.firstElementChild!==steam)main.prepend(steam);if(steam.nextElementSibling!==consolePanel)steam.after(consolePanel);if(banner&&bannerHome&&banner.nextSibling!==bannerNext)bannerHome.insertBefore(banner,bannerNext)}}
+layout();if(mq.addEventListener)mq.addEventListener('change',layout);else mq.addListener(layout);
 })();
 </script>
 </body></html>
