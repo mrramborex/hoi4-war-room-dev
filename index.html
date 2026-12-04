@@ -3342,6 +3342,11 @@ header.war-header .topnav .navbtn{width:100%!important;min-width:0!important;mar
 }
 
 /* Phase 24C — opt-in headquarters sound controls */
+/* Phase 24C.1 — footer placement and mobile clearance */
+#wrAmbiance{width:min(760px,calc(100% - 32px));margin:24px auto 12px;box-sizing:border-box;position:relative}
+#wrAmbiance[hidden]{display:none!important}
+@media(max-width:650px){#wrAmbiance{margin-bottom:72px;width:calc(100% - 24px)}}
+
 #wrAmbiance{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;padding:10px 14px;border:1px solid #736549;background:#1b241a;color:#e8dfc4;font:12px/1.4 var(--document);min-width:0}
 #wrAmbiance strong{font:700 12px var(--display);letter-spacing:.8px}
 #wrAmbiance .amb-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
@@ -3397,11 +3402,7 @@ header.war-header .topnav .navbtn{width:100%!important;min-width:0!important;mar
 </div>
 
 <main id="generator">
-<section id="wrAmbiance" aria-label="Headquarters ambiance">
- <div><strong>HEADQUARTERS AMBIANCE</strong><div>Recreated wireless room tone</div></div>
- <div class="amb-controls"><button id="wrAmbianceToggle" type="button" aria-pressed="false">SOUND OFF</button><label for="wrAmbianceVolume">Volume</label><input id="wrAmbianceVolume" type="range" min="0" max="100" value="25"><output id="wrAmbianceLevel" for="wrAmbianceVolume">25%</output></div>
- <div id="wrAmbianceStatus" role="status">Off · enable manually to listen.</div>
-</section>
+
 <!-- Phase 14H.1 — Steam-first campaign workflow -->
 <section class="steam-sync-home"><div class="steam-sync-panel" id="steamSyncPanel"><div class="steam-sync-head"><div><span class="steam-sync-kicker">STEAM • PERSONNEL RECORD LINK</span><h3>Steam Achievement Sync</h3></div><span class="steam-sync-state" id="steamSyncState" aria-live="polite">NOT LINKED</span></div><p class="steam-sync-copy">Paste a public Steam profile link to automatically mark HOI4 achievements you already own as complete. No Steam sign-in is required.</p><div class="steam-sync-form"><input id="steamProfileInput" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://steamcommunity.com/id/yourprofile"><button id="steamSyncButton" type="button">SYNC STEAM</button></div><div class="steam-sync-summary"><div class="steam-sync-metric"><b id="steamHomeCompleted">—</b><span>Completed</span></div><div class="steam-sync-metric"><b id="steamHomeOpen">—</b><span>Uncompleted</span></div><div class="steam-sync-metric"><b id="steamHomePct">—</b><span>Completion</span></div></div><div class="steam-sync-details">For the full service record, <button type="button" id="steamViewAchievements">see the Achievement Archive</button>. <button type="button" id="clearAchievementProgress" onclick="clearAchievementProgress()">Clear completed achievements</button>.</div><div class="steam-sync-note" id="steamSyncNote" role="status" aria-live="polite">Paste a Steam /id/ or /profiles/ link, then sync your achievement record.</div><div class="steam-sync-privacy">PRIVACY • Uses public Steam achievement data only. No Steam password or sign-in is requested. Your profile link is sent to the War Room Steam proxy only when you press SYNC STEAM; completion progress remains stored in this browser.</div></div></section>
 <section class="card generator-console">
@@ -14085,6 +14086,11 @@ function warRoomPhase18MPerformanceAudit(){
 window.HOI4WarRoomPhase18MPerformanceAudit=warRoomPhase18MPerformanceAudit;
 </script>
 
+<section id="wrAmbiance" aria-label="Headquarters ambiance">
+ <div><strong>HEADQUARTERS AMBIANCE</strong><div>Recreated WWII wireless headquarters · static, Morse signals & teleprinter</div></div>
+ <div class="amb-controls"><button id="wrAmbianceToggle" type="button" aria-pressed="false">SOUND OFF</button><label for="wrAmbianceVolume">Volume</label><input id="wrAmbianceVolume" type="range" min="0" max="100" value="50"><output id="wrAmbianceLevel" for="wrAmbianceVolume">50%</output></div>
+ <div id="wrAmbianceStatus" role="status">Off · enable manually to listen.</div>
+</section>
 <footer class="war-room-footer" id="warRoomFooter">
  <strong>Created by MrRamboRex</strong>
  <span class="footer-separator" aria-hidden="true">•</span>
@@ -14174,10 +14180,10 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
 (()=>{'use strict';
  const toggle=document.getElementById('wrAmbianceToggle'),volume=document.getElementById('wrAmbianceVolume'),level=document.getElementById('wrAmbianceLevel'),status=document.getElementById('wrAmbianceStatus'),nav=document.getElementById('navGenerator'),wrap=document.getElementById('devRadioWrap'),frame=document.getElementById('devRadioFrame');
  if(!toggle||!volume||!level||!status||!nav||!wrap||!frame)return;
- const key='wr.ambiance.volume.v1',origin=new URL(frame.src).origin;
+ const key='wr.ambiance.volume.v2',origin=new URL(frame.src).origin;
  let ctx=null,source=null,gain=null,active=false,generation=0,radioPower=false,radioSeen=false;
  try{const saved=localStorage.getItem(key);if(saved!==null&&Number.isFinite(+saved))volume.value=String(Math.max(0,Math.min(100,+saved)))}catch{}
- function updateVolume(){level.textContent=volume.value+'%';if(gain&&ctx)gain.gain.setTargetAtTime(Number(volume.value)/100*.10,ctx.currentTime,.04)}
+ function updateVolume(){level.textContent=volume.value+'%';if(gain&&ctx)gain.gain.setTargetAtTime(Number(volume.value)/100*.65,ctx.currentTime,.04)}
  function paint(message){toggle.setAttribute('aria-pressed',String(active));toggle.textContent=active?'SOUND ON':'SOUND OFF';status.textContent=message}
  function stop(message='Off · enable manually to listen.'){
   generation++;active=false;
@@ -14194,23 +14200,40 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
   const token=++generation;active=true;paint('Starting ambient sound…');
   try{
    ctx=new AC();const current=ctx;
-   const buffer=current.createBuffer(1,current.sampleRate*4,current.sampleRate),samples=buffer.getChannelData(0);
-   let smooth=0;for(let i=0;i<samples.length;i++){smooth=.96*smooth+.04*(Math.random()*2-1);samples[i]=smooth}
-   const fade=Math.min(256,Math.floor(samples.length/2));for(let i=0;i<fade;i++){samples[i]*=i/fade;samples[samples.length-1-i]*=i/fade}
+   // Original sound design, not archival recordings. A continuous, seamless 24-second loop.
+   const rate=current.sampleRate,duration=24,buffer=current.createBuffer(1,rate*duration,rate),samples=buffer.getChannelData(0);
+   let smooth=0,seed=1939;
+   function noise(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1}
+   for(let i=0;i<samples.length;i++){
+    const t=i/rate,n=noise();smooth=.82*smooth+.18*n;
+    const flutter=.75+.25*Math.sin(2*Math.PI*.37*t);
+    samples[i]=.16*smooth*flutter+.035*n+.035*Math.sin(2*Math.PI*120*t);
+   }
+   function tone(at,length,frequency,amplitude){
+    const start=Math.floor(at*rate),count=Math.floor(length*rate);
+    for(let k=0;k<count&&start+k<samples.length;k++){const t=k/rate,env=Math.min(1,t/.008,(length-t)/.012);samples[start+k]+=amplitude*Math.max(0,env)*Math.sin(2*Math.PI*frequency*t)}
+   }
+   function morse(at,pattern){for(const symbol of pattern){if(symbol===' '){at+=.20;continue}const length=symbol==='-'?.21:.075;tone(at,length,690,.20);at+=length+.08}}
+   morse(.55,'... --- ...');morse(9.8,'-.-. --.-');morse(17.2,'.-. -');
+   for(const at of [3.7,4.0,4.19,4.5,5.1,5.29,12.6,12.81,13.1,13.5,20.1,20.35,20.7]){
+    const start=Math.floor(at*rate),count=Math.floor(.085*rate);
+    for(let k=0;k<count;k++){const t=k/rate;samples[start+k]+=.27*noise()*Math.exp(-t*65)+.09*Math.sin(2*Math.PI*1250*t)*Math.exp(-t*85)}
+   }
+   const fade=Math.floor(rate*.035);for(let i=0;i<fade;i++){samples[i]*=i/fade;samples[samples.length-1-i]*=i/fade}
    source=current.createBufferSource();source.buffer=buffer;source.loop=true;
-   const high=current.createBiquadFilter(),low=current.createBiquadFilter();high.type='highpass';high.frequency.value=90;low.type='lowpass';low.frequency.value=950;
+   const high=current.createBiquadFilter(),low=current.createBiquadFilter();high.type='highpass';high.frequency.value=100;low.type='lowpass';low.frequency.value=3200;
    gain=current.createGain();gain.gain.value=0;source.connect(high);high.connect(low);low.connect(gain);gain.connect(current.destination);source.start();
    await current.resume();
    if(token!==generation)return;
    if(blocked()||current.state!=='running'){stop('Off · audio unavailable or interrupted.');return}
-   updateVolume();paint('On · recreated room tone; TOBS takes priority.');
+   updateVolume();paint('On · wireless static, Morse signals and teleprinter; TOBS takes priority.');
   }catch{if(token===generation)stop('Off · audio could not start. Try again.')}
  }
  updateVolume();
  toggle.addEventListener('click',()=>{if(active)stop();else void start()});
  volume.addEventListener('input',()=>{updateVolume();try{localStorage.setItem(key,volume.value)}catch{}});
  new MutationObserver(()=>{if(!wrap.hidden){radioSeen=true;if(active)stop('Off · TOBS has priority.')}}).observe(wrap,{attributes:true,attributeFilter:['hidden']});
- new MutationObserver(()=>{if(!nav.classList.contains('active')&&active)stop()}).observe(nav,{attributes:true,attributeFilter:['class']});
+ const panel=document.getElementById('wrAmbiance');function syncPanel(){panel.hidden=!nav.classList.contains('active');if(panel.hidden&&active)stop()}new MutationObserver(syncPanel).observe(nav,{attributes:true,attributeFilter:['class']});syncPanel();
  frame.addEventListener('load',()=>{if(radioSeen){radioPower=true;if(active)stop('Off · waiting for TOBS status.')}frame.contentWindow?.postMessage({type:'warroom-ambiance-query'},origin)});
  window.addEventListener('message',e=>{if(e.origin!==origin||e.source!==frame.contentWindow||e.data?.type!=='warroom-ambiance-radio-power'||typeof e.data.power!=='boolean')return;radioPower=e.data.power;if(radioPower&&active)stop('Off · TOBS has priority.')});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop()});
