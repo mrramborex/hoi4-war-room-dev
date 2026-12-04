@@ -1,6 +1,11 @@
 name: Phase 23M artwork regression
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/phase23m-artwork.cjs'
+      - '.github/workflows/phase23m-artwork-regression.yml'
 permissions:
   contents: read
 jobs:
