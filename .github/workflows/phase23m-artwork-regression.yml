@@ -1,0 +1,74 @@
+name: Phase 23M artwork regression
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: mrramborex/hoi4-campaign-generator
+          ref: main
+          path: production
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/phase23m-artwork.cjs
+      - run: node scripts/phase23m-artwork.cjs production/index.html
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Browser artwork regression
+        run: |
+          python3 -m http.server 8765 --directory production > /tmp/server.log 2>&1 &
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch();
+            try{
+              const page=await browser.newPage();
+              const errors=[];
+              page.on('pageerror',e=>errors.push(e.message));
+              await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+              const result=await page.evaluate(()=>{
+                const all=flatAchievements();
+                const names=['The Sun Will Never Set','From Rags to Admiral Stripes','Doctrine of Choice','Kuťáci','Savior of the holy lands','Once More Mate'];
+                const targets=names.map(name=>({name,candidates:achievementArtworkCandidates(name)}));
+                const img=document.createElement('img'),fallback=document.createElement('div');
+                fallback.className='mission-ach-fallback';
+                const parent=document.createElement('div');parent.append(img,fallback);
+                const name=names[0],urls=achievementArtworkCandidates(name);
+                bindAchievementArtwork(img,name);
+                const initial=img.getAttribute('src')===urls[0];
+                for(let i=0;i<urls.length;i++)achievementImageError(img);
+                const exhausted=img.style.display==='none'&&fallback.style.display==='grid';
+                bindAchievementArtwork(img,names[1]);
+                return {count:all.length,missing:all.filter(a=>!achievementArtworkCandidates(a.name).length).map(a=>a.name),targets,initial,exhausted,reset:img.dataset.artworkAttempt==='0'&&img.style.display==='block',radio:!!document.querySelector('#tobsRadioFrame')};
+              });
+              console.log(JSON.stringify(result,null,2));
+              assert.equal(result.count,298);
+              assert.deepEqual(result.missing,[]);
+              assert(result.targets.every(t=>t.candidates.length>0));
+              assert(result.initial&&result.exhausted&&result.reset);
+              await page.locator('#navAchievements').click();
+              assert.equal(await page.locator('#achievementGrid .ach').count(),298);
+              assert.equal(await page.locator('#achDifficulty').count(),1);
+              assert.deepEqual(errors,[]);
+              await page.screenshot({path:'artwork-regression.png'});
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - name: Existing production smoke suite
+        run: |
+          python3 -m http.server 8765 --directory production > /tmp/server-smoke.log 2>&1 &
+          node production/tests/phase22b-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase23m-regression
+          path: |
+            artwork-regression.png
+            phase22b-artifacts/
