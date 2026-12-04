@@ -1,3 +1,7 @@
+# Achievement intake procedure: verify official title, requirement, Steam API ID and total independently;
+# stage on a production candidate branch, add local artwork and reviewed classification, update
+# catalog/rules and source audits, then dispatch with candidate_ref, expected_total and additions.
+# Merge only after all checks pass; verify live Archive, Dossier and Steam sync after deployment.
 name: Achievement release gate
 on:
   workflow_dispatch:
@@ -50,6 +54,7 @@ jobs:
             const additions=JSON.parse(process.env.ADDITIONS);
             assert(Number.isInteger(expected)&&expected>=298);
             assert(Array.isArray(additions));
+            assert(additions.length>0||expected===298,'Supply intake records when increasing the baseline');
             assert.equal(new Set(additions.map(a=>a.api)).size,additions.length,'duplicate intake API IDs');
             assert.equal(new Set(additions.map(a=>a.name)).size,additions.length,'duplicate intake titles');
             const browser=await chromium.launch();
@@ -106,6 +111,42 @@ jobs:
                 assert(await image.evaluate(img=>img.naturalWidth>0&&getComputedStyle(img).display!=='none'),'Archive icon not visible: '+name);
               }
               await page.locator('#achSearch').fill('');
+              // Exercise actual Dossier renderer, not merely an isolated image.
+              for(const name of result.checks.map(a=>a.name)){
+                const dossier=await page.evaluate(async name=>{
+                  const record=flatAchievements().find(a=>a.name===name);
+                  const previous=pickAchievement;
+                  try{
+                    pickAchievement=()=>({...record,_scope:'country',_wasCompleted:false});
+                    selected=record.country==='Any Country'||record.country==='Any Minor'?'Romania':record.country;
+                    selectedIdeology=record.ideology==='any'?'d':record.ideology;
+                    showMission('Release gate test');
+                    const img=document.getElementById('missionAchIcon');
+                    await img.decode();
+                    return {name:document.getElementById('missionAchievement').textContent,loaded:img.naturalWidth>0&&img.style.display!=='none',source:img.getAttribute('src')===achievementArtworkCandidates(name)[0]};
+                  }finally{pickAchievement=previous}
+                },name);
+                assert(dossier.name===name&&dossier.loaded&&dossier.source,'Dossier artwork failed: '+name);
+              }
+              // Synthetic intake in an isolated browser: no persisted catalog or production changes.
+              const fixture=await browser.newPage();
+              await fixture.goto('http://127.0.0.1:8765/',{waitUntil:'load'});
+              const synthetic=await fixture.evaluate(async()=>{
+                const name='Release Gate Synthetic Achievement';
+                const record={name,objective:'Synthetic QA only',country:'Romania',ideology:'d'};
+                const local=achievementArtworkCandidates('Doctrine of Choice')[0];
+                phase2Achievements.push(record);FLAT_ACHIEVEMENT_CACHE=null;
+                window.HOI4LocalArtwork={[normAchievementName(name)]:local};
+                const index=buildSteamAchievementIndex();
+                const mapped=mapSteamAchievements([{name}]).matched[0]?.name===name;
+                const image=document.createElement('img');bindAchievementArtwork(image,name);await image.decode();
+                renderAchievements();
+                return {count:flatAchievements().length,eligible:eligibleForCountry(record,'Romania')&&!eligibleForCountry(record,'Germany'),mapped,indexed:index.byName.get(steamAchievementKey(name))===name,decoded:image.naturalWidth>0,archive:[...document.querySelectorAll('#achievementGrid .ach h3')].some(el=>el.textContent===name)};
+              });
+              await fixture.close();
+              assert.equal(synthetic.count,expected+1);
+              assert(synthetic.eligible&&synthetic.mapped&&synthetic.indexed&&synthetic.decoded&&synthetic.archive,'Synthetic intake failed');
+              console.log('Synthetic intake',JSON.stringify(synthetic));
               assert.equal(await page.locator('#achDifficulty').count(),1);
               assert.deepEqual(errors,[]);
               await page.screenshot({path:'artwork-regression.png'});
@@ -120,6 +161,17 @@ jobs:
       - name: Existing production smoke suite
         run: |
           python3 -m http.server 8765 --directory production > /tmp/server-smoke.log 2>&1 &
+          # Adapt historical smoke expectations to the independently verified candidate total.
+          EXPECTED_TOTAL="${{ inputs.expected_total || '298' }}" node <<'JS'
+          const fs=require('node:fs');
+          const p='production/tests/phase22b-smoke.cjs';
+          let h=fs.readFileSync(p,'utf8');
+          const expected=Number(process.env.EXPECTED_TOTAL);
+          if(!Number.isInteger(expected)||expected<298)throw Error('Invalid total');
+          const anchor='const expectedCatalogCount = 298;';
+          if(h.includes(anchor))h=h.replace(anchor,'const expectedCatalogCount = '+expected+';');
+          fs.writeFileSync(p,h);
+          JS
           NODE_PATH="$PWD/node_modules" node production/tests/phase22b-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
