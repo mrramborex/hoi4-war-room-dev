@@ -14088,8 +14088,8 @@ window.HOI4WarRoomPhase18MPerformanceAudit=warRoomPhase18MPerformanceAudit;
 
 <section id="wrAmbiance" aria-label="Headquarters ambiance">
  <div><strong>HEADQUARTERS AMBIANCE</strong><div>Recreated WWII wireless headquarters · static, Morse signals & teleprinter</div></div>
- <div class="amb-controls"><button id="wrAmbianceToggle" type="button" aria-pressed="false">SOUND OFF</button><label for="wrAmbianceVolume">Volume</label><input id="wrAmbianceVolume" type="range" min="0" max="100" value="50"><output id="wrAmbianceLevel" for="wrAmbianceVolume">50%</output></div>
- <div id="wrAmbianceStatus" role="status">Off · enable manually to listen.</div>
+ <div class="amb-controls"><button id="wrAmbianceToggle" type="button" aria-pressed="true">SOUND ON</button><label for="wrAmbianceVolume">Volume</label><input id="wrAmbianceVolume" type="range" min="0" max="100" value="50"><output id="wrAmbianceLevel" for="wrAmbianceVolume">50%</output></div>
+ <div id="wrAmbianceStatus" role="status">On · sound starts after your first click or tap.</div>
 </section>
 <footer class="war-room-footer" id="warRoomFooter">
  <strong>Created by MrRamboRex</strong>
@@ -14181,12 +14181,13 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
  const toggle=document.getElementById('wrAmbianceToggle'),volume=document.getElementById('wrAmbianceVolume'),level=document.getElementById('wrAmbianceLevel'),status=document.getElementById('wrAmbianceStatus'),nav=document.getElementById('navGenerator'),wrap=document.getElementById('devRadioWrap'),frame=document.getElementById('devRadioFrame');
  if(!toggle||!volume||!level||!status||!nav||!wrap||!frame)return;
  const key='wr.ambiance.volume.v2',origin=new URL(frame.src).origin;
- let ctx=null,source=null,gain=null,active=false,generation=0,radioPower=false,radioSeen=false;
+ let ctx=null,source=null,gain=null,active=false,generation=0,radioPower=false,radioSeen=false,enabled=true,unlocked=false,starting=false,unsupported=false;
+ const prefKey='wr.ambiance.enabled.v1';try{enabled=localStorage.getItem(prefKey)!=='off'}catch{}
  try{const saved=localStorage.getItem(key);if(saved!==null&&Number.isFinite(+saved))volume.value=String(Math.max(0,Math.min(100,+saved)))}catch{}
  function updateVolume(){level.textContent=volume.value+'%';if(gain&&ctx)gain.gain.setTargetAtTime(Number(volume.value)/100*.65,ctx.currentTime,.04)}
- function paint(message){toggle.setAttribute('aria-pressed',String(active));toggle.textContent=active?'SOUND ON':'SOUND OFF';status.textContent=message}
- function stop(message='Off · enable manually to listen.'){
-  generation++;active=false;
+ function paint(message){toggle.setAttribute('aria-pressed',String(enabled));toggle.textContent=enabled?'SOUND ON':'SOUND OFF';status.textContent=message}
+ function stop(message='Paused · ambiance will resume when available.'){
+  generation++;active=false;starting=false;
   if(gain&&ctx){gain.gain.cancelScheduledValues(ctx.currentTime);gain.gain.setValueAtTime(0,ctx.currentTime)}
   if(source){try{source.stop();source.disconnect()}catch{}source=null}
   if(ctx){const old=ctx;ctx=null;gain=null;void old.close().catch(()=>{})}
@@ -14194,10 +14195,10 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
  }
  function blocked(){return !wrap.hidden||radioPower||!nav.classList.contains('active')||document.hidden}
  async function start(){
-  if(blocked()){paint('Off · close TOBS and power off its receiver before enabling sound.');return}
+  if(!enabled||active||starting||blocked()||unsupported)return;
   const AC=window.AudioContext||window.webkitAudioContext;
-  if(!AC){paint('Ambient audio is not supported in this browser.');return}
-  const token=++generation;active=true;paint('Starting ambient sound…');
+  if(!AC){unsupported=true;paint('Ambient audio is not supported in this browser.');return}
+  const token=++generation;starting=true;paint('Starting ambient sound…');
   try{
    ctx=new AC();const current=ctx;
    // Original sound design, not archival recordings. A continuous, seamless 24-second loop.
@@ -14225,19 +14226,31 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
    gain=current.createGain();gain.gain.value=0;source.connect(high);high.connect(low);low.connect(gain);gain.connect(current.destination);source.start();
    await current.resume();
    if(token!==generation)return;
-   if(blocked()||current.state!=='running'){stop('Off · audio unavailable or interrupted.');return}
-   updateVolume();paint('On · wireless static, Morse signals and teleprinter; TOBS takes priority.');
-  }catch{if(token===generation)stop('Off · audio could not start. Try again.')}
+   if(!enabled||blocked()||current.state!=='running'){stop('Paused · audio unavailable or interrupted.');return}
+   starting=false;active=true;unlocked=true;updateVolume();paint('On · wireless static, Morse signals and teleprinter; TOBS takes priority.');
+  }catch{if(token===generation)stop('On · sound starts after a click or tap when available.')}
  }
  updateVolume();
- toggle.addEventListener('click',()=>{if(active)stop();else void start()});
+ function reconcile(){
+  if(!enabled){if(active||starting)stop('Off · your preference is saved.');else paint('Off · your preference is saved.');return}
+  if(blocked()){const msg=radioPower||!wrap.hidden?'On · paused while TOBS has priority.':'On · paused outside the active Operations page.';if(active||starting)stop(msg);else paint(msg);return}
+  if(active||starting||unsupported)return;
+  if(!unlocked){paint('On · sound starts after your first click or tap.');return}
+  void start();
+ }
+ toggle.addEventListener('click',()=>{enabled=!enabled;try{localStorage.setItem(prefKey,enabled?'on':'off')}catch{}if(enabled)unlocked=true;reconcile()});
  volume.addEventListener('input',()=>{updateVolume();try{localStorage.setItem(key,volume.value)}catch{}});
- new MutationObserver(()=>{if(!wrap.hidden){radioSeen=true;if(active)stop('Off · TOBS has priority.')}}).observe(wrap,{attributes:true,attributeFilter:['hidden']});
- const panel=document.getElementById('wrAmbiance');function syncPanel(){panel.hidden=!nav.classList.contains('active');if(panel.hidden&&active)stop()}new MutationObserver(syncPanel).observe(nav,{attributes:true,attributeFilter:['class']});syncPanel();
- frame.addEventListener('load',()=>{if(radioSeen){radioPower=true;if(active)stop('Off · waiting for TOBS status.')}frame.contentWindow?.postMessage({type:'warroom-ambiance-query'},origin)});
- window.addEventListener('message',e=>{if(e.origin!==origin||e.source!==frame.contentWindow||e.data?.type!=='warroom-ambiance-radio-power'||typeof e.data.power!=='boolean')return;radioPower=e.data.power;if(radioPower&&active)stop('Off · TOBS has priority.')});
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop()});
+ function gesture(e){if(!e.isTrusted||e.target===toggle||e.target.closest?.('#devRadioLaunch'))return;if(enabled&&!blocked()&&!active&&!starting){unlocked=true;void start()}}
+ document.addEventListener('click',gesture);document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')gesture(e)});
+ new MutationObserver(()=>{if(!wrap.hidden)radioSeen=true;reconcile()}).observe(wrap,{attributes:true,attributeFilter:['hidden']});
+ const panel=document.getElementById('wrAmbiance');function syncPanel(){panel.hidden=!nav.classList.contains('active');reconcile()}new MutationObserver(syncPanel).observe(nav,{attributes:true,attributeFilter:['class']});
+ frame.addEventListener('load',()=>{if(radioSeen){radioPower=true;reconcile()}frame.contentWindow?.postMessage({type:'warroom-ambiance-query'},origin)});
+ window.addEventListener('message',e=>{if(e.origin!==origin||e.source!==frame.contentWindow||e.data?.type!=='warroom-ambiance-radio-power'||typeof e.data.power!=='boolean')return;radioPower=e.data.power;reconcile()});
+ document.addEventListener('visibilitychange',reconcile);
  window.addEventListener('pagehide',()=>stop());
+ window.addEventListener('pageshow',reconcile);
+ syncPanel();
+
 })();
 </script>
 </body></html>
