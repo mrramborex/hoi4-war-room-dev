@@ -13,6 +13,7 @@ jobs:
         run: |
           python - <<'PY'
           import json, pathlib, io, hashlib, requests
+          from html.parser import HTMLParser
           from PIL import Image
           records=json.loads("[{\"name\":\"Better than the Szent István\",\"url\":\"https://shared.fastly.steamstatic.com/community_assets/images/apps/394360/6d54f1ead4f8808c6d61658098b68962c273ce3f.jpg\"},{\"name\":\"Cut The Strings\",\"url\":\"https://shared.akamai.steamstatic.com/community_assets/images/apps/394360/13ba4e3b3d3ecdc6fb9fc5e60f9f66a44ce34412.jpg\"},{\"name\":\"I Am the Tong Master\",\"url\":\"https://shared.fastly.steamstatic.com/community_assets/images/apps/394360/72eb5f6996c382c587a788c5a422058c0a08185b.jpg\"},{\"name\":\"Miklos Horthy and the Habsburg Prince\",\"url\":\"https://shared.fastly.steamstatic.com/community_assets/images/apps/394360/717191a31cf7827dc5b0aa3ed79321a17c880448.jpg\"},{\"name\":\"Northern Light\",\"url\":\"https://shared.fastly.steamstatic.com/community_assets/images/apps/394360/2d3b9b24dcc7d38bf59211d7396a2efe03d86051.jpg\"},{\"name\":\"Once More Mate\",\"url\":\"https://shared.fastly.steamstatic.com/community_assets/images/apps/394360/8a80576ca2ed2d9e3b1ef7ed390674056d2c3788.jpg\"},{\"name\":\"One Empire\",\"url\":\"https://shared.fastly.steamstatic.com/community_assets/images/apps/394360/a65c724e2a8d25b73a2db296b6ad9424d6ac2ccf.jpg\"},{\"name\":\"Party like it's 1520\",\"url\":\"https://shared.fastly.steamstatic.com/community_assets/images/apps/394360/f5c89d4df3d3b38b7042962628b444f77ef0973f.jpg\"},{\"name\":\"Sunset Invasion\",\"url\":\"https://shared.fastly.steamstatic.com/community_assets/images/apps/394360/c26f118c9f625da5826fccd961fefdeb7bd31e82.jpg\"},{\"name\":\"The weapons of the Third Emu War\",\"url\":\"https://shared.fastly.steamstatic.com/community_assets/images/apps/394360/599aee33f22d6ae29c591adc05e68cca1d9a2190.jpg\"},{\"name\":\"Rome-mania\",\"url\":\"https://shared.fastly.steamstatic.com/community_assets/images/apps/394360/31467fbd852f4f80ef79db42a66026a0bf2e7fd2.jpg\"},{\"name\":\"Dacii\",\"url\":\"https://shared.fastly.steamstatic.com/community_assets/images/apps/394360/6e24a7a3937e339eafff11f3231f210352539222.jpg\"},{\"name\":\"Total Balkan Domination\",\"url\":\"https://shared.fastly.steamstatic.com/community_assets/images/apps/394360/c4fa5406abe18d6f6dbc8bd3c94d423250225a35.jpg\"},{\"name\":\"Before 1947\",\"url\":\"https://shared.fastly.steamstatic.com/community_assets/images/apps/394360/288ce6cf851ec4f11e10aa10654535f7f2b9df1d.jpg\"},{\"name\":\"What would Maniu think\",\"url\":\"https://shared.fastly.steamstatic.com/community_assets/images/apps/394360/879c6403fa9c437a569af277fa8c1987b43e559f.jpg\"}]")
           out=pathlib.Path('artwork-recovery')
@@ -20,7 +21,33 @@ jobs:
           report=[]
           for i,r in enumerate(records):
               result={'name':r['name'],'status':'failed','attempts':[]}
+              if r['name']=='Once More Mate':
+                  class Parser(HTMLParser):
+                      urls=[]
+                      def handle_starttag(self,tag,attrs):
+                          a=dict(attrs)
+                          if tag=='img' and a.get('alt','').strip().lower()=='once more mate':
+                              self.urls.append(a.get('src',''))
+                  try:
+                      page=requests.get('https://steamcommunity.com/profiles/76561198054476507/achievements/394360',timeout=25)
+                      page.raise_for_status()
+                      parser=Parser()
+                      parser.feed(page.text)
+                      for url in parser.urls:
+                          if not url.startswith('https://') or 'steamstatic.com/' not in url: continue
+                          response=requests.get(url,timeout=15)
+                          response.raise_for_status()
+                          im=Image.open(io.BytesIO(response.content))
+                          im.load()
+                          if im.size!=(64,64): continue
+                          filename=f'{i+1:02d}.png'
+                          im.convert('RGBA').save(out/filename)
+                          result.update(status='decoded',source=url,file=filename,sha256=hashlib.sha256((out/filename).read_bytes()).hexdigest())
+                          break
+                  except Exception as e:
+                      result['attempts'].append({'error':str(e)})
               for host in ['shared.fastly.steamstatic.com','shared.akamai.steamstatic.com','cdn.cloudflare.steamstatic.com','steamcdn-a.akamaihd.net']:
+                  if result['status']=='decoded': break
                   digest=r['url'].rsplit('/',1)[-1]
                   path='/steamcommunity/public/images/apps/394360/' if host in ['cdn.cloudflare.steamstatic.com','steamcdn-a.akamaihd.net'] else '/community_assets/images/apps/394360/'
                   url='https://'+host+path+digest
