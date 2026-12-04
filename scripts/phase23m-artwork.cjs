@@ -42,5 +42,10 @@ for(const cls of ['campaign-log-icon','campaign-history-icon']){
  const old="x.icon?'<img class=\""+cls+"\" src=\"'+x.icon+'\"";
  replace(old,"achievementArtworkCandidates(x.achievement,x.icon)[0]?'<img class=\""+cls+"\" data-achievement=\"'+artworkAttr(x.achievement)+'\" data-saved-icon=\"'+artworkAttr(x.icon)+'\" src=\"'+artworkAttr(achievementArtworkCandidates(x.achievement,x.icon)[0])+'\"");
 }
+
+// Phase 23M.5: archive initializes before the later Steam script executes.
+// Guard the early call; refresh archive and summary after Steam ownership migration.
+replace("document.getElementById('completionPct').textContent=(all.length?Math.round(completed/all.length*100):0)+'%';updateSteamHomeSummary();","document.getElementById('completionPct').textContent=(all.length?Math.round(completed/all.length*100):0)+'%';if(typeof updateSteamHomeSummary==='function')updateSteamHomeSummary();");
+replace("steamViewAchievements.addEventListener('click',()=>document.getElementById('navAchievements').click());updateSteamHomeSummary();","steamViewAchievements.addEventListener('click',()=>document.getElementById('navAchievements').click());renderAchievements();");
 fs.writeFileSync(path,h);
-console.log('Phase 23M.3 patch applied');
+console.log('Phase 23M.5 artwork and Steam initialization patch applied');
