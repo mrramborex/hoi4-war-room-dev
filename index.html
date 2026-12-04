@@ -14120,7 +14120,7 @@ window.HOI4WarRoomPhase18MPerformanceAudit=warRoomPhase18MPerformanceAudit;
 </script>
 
 <section id="wrAmbiance" aria-label="Headquarters ambiance">
- <div><strong>HEADQUARTERS AMBIANCE</strong><div>Recreated WWII wireless headquarters · static, Morse signals & teleprinter</div></div>
+ <div><strong>HEADQUARTERS AMBIANCE</strong><div>Recreated WWII wireless headquarters · static, Morse, teleprinter & dispatches</div></div>
  <div class="amb-controls"><button id="wrAmbianceToggle" type="button" aria-label="Audio off — disable ambiance" aria-pressed="true">AUDIO OFF</button><label for="wrAmbianceVolume">Volume</label><input id="wrAmbianceVolume" type="range" min="0" max="100" value="50"><output id="wrAmbianceLevel" for="wrAmbianceVolume">50%</output></div>
  <div id="wrAmbianceStatus" role="status">On · sound starts after your first click or tap.</div>
 </section>
@@ -14215,12 +14215,16 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
  if(!toggle||!volume||!level||!status||!nav||!wrap||!frame)return;
  const key='wr.ambiance.volume.v2',origin=new URL(frame.src).origin;
  let ctx=null,source=null,gain=null,active=false,generation=0,radioPower=false,radioSeen=false,enabled=true,unlocked=false,starting=false,unsupported=false;
+ let voiceTimer=null,utterance=null,voiceIndex=-1;
+ const calls=['Headquarters, this is Able. Message received. Over.','Signals, stand by for the next dispatch.','Get that report to the duty officer.','All stations, maintain listening watch.','Understood. Log the time of receipt.','Control, this is Baker. Request confirmation.','Hold the line. Headquarters is checking.','Dispatch received. Pass it to operations.','Wireless section, check your receiver.','Very good. Await further instructions.','Operations, the situation report is ready.','Stand by. Repeat your last message.','Message understood. Nothing further. Out.','Duty officer to the map room, please.','Signals office, acknowledge receipt.','Control to all stations. Routine check.'];
+ function stopVoice(){if(voiceTimer!==null){clearTimeout(voiceTimer);voiceTimer=null}if(utterance){try{window.speechSynthesis.cancel()}catch{}utterance=null}}
+ function scheduleVoice(first=false){if(!window.speechSynthesis||!window.SpeechSynthesisUtterance||!active||!enabled)return;if(voiceTimer!==null)clearTimeout(voiceTimer);voiceTimer=setTimeout(()=>{voiceTimer=null;if(!active||!enabled||blocked())return;if(Number(volume.value)>0&&!window.speechSynthesis.speaking){let next=(voiceIndex+1+Math.floor(Math.random()*(calls.length-1)))%calls.length;voiceIndex=next;const u=new SpeechSynthesisUtterance(calls[next]);const voices=window.speechSynthesis.getVoices().filter(v=>v.localService&&/^en(-|_)/i.test(v.lang));const british=voices.filter(v=>/^en[-_]GB/i.test(v.lang));const pool=british.length?british:voices;if(pool.length){u.voice=pool[Math.floor(Math.random()*pool.length)];u.lang=u.voice.lang;u.rate=.88+Math.random()*.14;u.pitch=.78+Math.random()*.18;u.volume=Number(volume.value)/100*.28;utterance=u;u.onend=u.onerror=()=>{if(utterance===u)utterance=null};try{window.speechSynthesis.speak(u)}catch{utterance=null}}}scheduleVoice()},first?6500:18000+Math.random()*26000)}
  const prefKey='wr.ambiance.enabled.v1';try{enabled=localStorage.getItem(prefKey)!=='off'}catch{}
  try{const saved=localStorage.getItem(key);if(saved!==null&&Number.isFinite(+saved))volume.value=String(Math.max(0,Math.min(100,+saved)))}catch{}
  function updateVolume(){level.textContent=volume.value+'%';if(gain&&ctx)gain.gain.setTargetAtTime(Number(volume.value)/100*.65,ctx.currentTime,.04)}
  function paint(message){toggle.setAttribute('aria-pressed',String(enabled));toggle.setAttribute('aria-label',enabled?'Audio off — disable ambiance':'Audio on — enable ambiance');toggle.textContent=enabled?'AUDIO OFF':'AUDIO ON';status.textContent=message}
  function stop(message='Paused · ambiance will resume when available.'){
-  generation++;active=false;starting=false;
+  generation++;active=false;starting=false;stopVoice();
   if(gain&&ctx){gain.gain.cancelScheduledValues(ctx.currentTime);gain.gain.setValueAtTime(0,ctx.currentTime)}
   if(source){try{source.stop();source.disconnect()}catch{}source=null}
   if(ctx){const old=ctx;ctx=null;gain=null;void old.close().catch(()=>{})}
@@ -14234,13 +14238,13 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
   const token=++generation;starting=true;paint('Starting ambient sound…');
   try{
    ctx=new AC();const current=ctx;
-   // Original sound design, not archival recordings. A continuous, seamless 24-second loop.
-   const rate=current.sampleRate,duration=24,buffer=current.createBuffer(1,rate*duration,rate),samples=buffer.getChannelData(0);
+   // Original sound design, not archival recordings. A continuous 120-second loop with randomized signal timing.
+   const rate=current.sampleRate,duration=120,buffer=current.createBuffer(1,rate*duration,rate),samples=buffer.getChannelData(0);
    let smooth=0,seed=1939;
    function noise(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1}
    for(let i=0;i<samples.length;i++){
     const t=i/rate,n=noise();smooth=.82*smooth+.18*n;
-    const flutter=.75+.25*Math.sin(2*Math.PI*.37*t);
+    const flutter=.75+.16*Math.sin(2*Math.PI*.37*t)+.09*Math.sin(2*Math.PI*.073*t);
     samples[i]=.16*smooth*flutter+.035*n+.035*Math.sin(2*Math.PI*120*t);
    }
    function tone(at,length,frequency,amplitude){
@@ -14248,8 +14252,10 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
     for(let k=0;k<count&&start+k<samples.length;k++){const t=k/rate,env=Math.min(1,t/.008,(length-t)/.012);samples[start+k]+=amplitude*Math.max(0,env)*Math.sin(2*Math.PI*frequency*t)}
    }
    function morse(at,pattern){for(const symbol of pattern){if(symbol===' '){at+=.20;continue}const length=symbol==='-'?.21:.075;tone(at,length,690,.20);at+=length+.08}}
-   morse(.55,'... --- ...');morse(9.8,'-.-. --.-');morse(17.2,'.-. -');
-   for(const at of [3.7,4.0,4.19,4.5,5.1,5.29,12.6,12.81,13.1,13.5,20.1,20.35,20.7]){
+   const patterns=['-.-. --.-','.-. -','.- -...','...- .-','-.. .','--. .-'];
+   for(let at=1+Math.random()*3;at<duration-5;at+=8+Math.random()*13)morse(at,patterns[Math.floor(Math.random()*patterns.length)]);
+   const taps=[];for(let at=4+Math.random()*4;at<duration-5;at+=9+Math.random()*16){let t=at;for(let n=0,count=3+Math.floor(Math.random()*7);n<count;n++){taps.push(t);t+=.11+Math.random()*.28}}
+   for(const at of taps){
     const start=Math.floor(at*rate),count=Math.floor(.085*rate);
     for(let k=0;k<count;k++){const t=k/rate;samples[start+k]+=.27*noise()*Math.exp(-t*65)+.09*Math.sin(2*Math.PI*1250*t)*Math.exp(-t*85)}
    }
@@ -14260,7 +14266,7 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
    await current.resume();
    if(token!==generation)return;
    if(!enabled||blocked()||current.state!=='running'){stop('Paused · audio unavailable or interrupted.');return}
-   starting=false;active=true;unlocked=true;updateVolume();paint('On · wireless static, Morse signals and teleprinter; TOBS takes priority.');
+   starting=false;active=true;unlocked=true;updateVolume();paint('On · wireless room sound and occasional recreated dispatches; TOBS takes priority.');scheduleVoice(true);
   }catch{if(token===generation)stop('On · sound starts after a click or tap when available.')}
  }
  updateVolume();
@@ -14272,7 +14278,7 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
   void start();
  }
  toggle.addEventListener('click',()=>{enabled=!enabled;try{localStorage.setItem(prefKey,enabled?'on':'off')}catch{}if(enabled)unlocked=true;reconcile()});
- volume.addEventListener('input',()=>{updateVolume();try{localStorage.setItem(key,volume.value)}catch{}});
+ volume.addEventListener('input',()=>{updateVolume();if(utterance){try{window.speechSynthesis.cancel()}catch{}utterance=null}try{localStorage.setItem(key,volume.value)}catch{}});
  function gesture(e){if(!e.isTrusted||e.target===toggle||e.target.closest?.('#devRadioLaunch'))return;if(enabled&&!blocked()&&!active&&!starting){unlocked=true;void start()}}
  document.addEventListener('click',gesture);document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')gesture(e)});
  new MutationObserver(()=>{if(!wrap.hidden)radioSeen=true;reconcile()}).observe(wrap,{attributes:true,attributeFilter:['hidden']});
