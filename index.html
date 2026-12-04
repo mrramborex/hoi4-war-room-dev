@@ -3296,6 +3296,50 @@ header.war-header .topnav .navbtn{width:100%!important;min-width:0!important;mar
 .ach-intel-pill.difficulty-very-hard{background:#b74762;border:2px solid #e47589;color:#fff5ea;font-weight:800}
 .ach-intel-pill.topic{background:#e8dcb9;border-color:#a18e68;font-weight:600}
 @media(max-width:620px){.ach-intel{gap:5px}.ach-intel-pill{font-size:11px;line-height:1.4}}
+
+/* Phase 24B — static headquarters atmosphere.
+   No document-sized pseudo-elements, fixed backgrounds, animation or new assets.
+   Scope to the Operations view; older browsers retain the existing background. */
+@supports selector(body:has(#navGenerator.active)){
+ body:has(#navGenerator.active){
+  background:
+   linear-gradient(90deg,#070b08 0%,transparent 14% 86%,#070b08 100%),
+   radial-gradient(ellipse 850px 620px at 50% 0%,rgba(190,153,78,.11),transparent 82%),
+   repeating-linear-gradient(0deg,transparent 0 39px,rgba(188,174,126,.045) 39px 40px),
+   repeating-linear-gradient(90deg,transparent 0 39px,rgba(188,174,126,.045) 39px 40px),
+   repeating-linear-gradient(0deg,transparent 0 199px,rgba(188,174,126,.07) 199px 200px),
+   repeating-linear-gradient(90deg,transparent 0 199px,rgba(188,174,126,.07) 199px 200px),
+   linear-gradient(180deg,#293227 0,#141c15 420px,#080d09 1050px,#050705 100%)!important;
+  background-attachment:scroll!important;
+ }
+}
+#generator .generator-console-head{
+ background-image:
+  repeating-linear-gradient(0deg,rgba(94,67,29,.045) 0 1px,transparent 1px 5px),
+  radial-gradient(ellipse at 18% 10%,rgba(255,244,199,.27),transparent 65%),
+  linear-gradient(105deg,#d8be83,#c9a86b)!important;
+}
+#generator .command-panel{
+ border-color:#77704e!important;
+}
+#generator .wheel-instrument{
+ background-image:
+  radial-gradient(ellipse at 50% 38%,rgba(146,156,108,.10),transparent 74%),
+  repeating-linear-gradient(0deg,transparent 0 31px,rgba(169,156,104,.05) 31px 32px),
+  repeating-linear-gradient(90deg,transparent 0 31px,rgba(169,156,104,.05) 31px 32px),
+  linear-gradient(145deg,#20291e,#111810)!important;
+}
+@media(max-width:620px){
+ @supports selector(body:has(#navGenerator.active)){
+  body:has(#navGenerator.active){
+   background:radial-gradient(ellipse 480px 500px at 50% 0%,#343a28,transparent 95%),linear-gradient(#172017,#080d09 850px)!important;
+   background-attachment:scroll!important;
+  }
+ }
+}
+@media(forced-colors:active){
+ #generator .generator-console-head,#generator .wheel-instrument{background-image:none!important}
+}
 </style>
 </head><body>
 <header class="war-header phase17b-benchmark">
