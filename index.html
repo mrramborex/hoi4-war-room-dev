@@ -14122,6 +14122,7 @@ window.HOI4WarRoomPhase18MPerformanceAudit=warRoomPhase18MPerformanceAudit;
 <section id="wrAmbiance" aria-label="Headquarters ambiance">
  <div><strong>HEADQUARTERS AMBIANCE</strong><div>Recreated WWII wireless headquarters · static, Morse & teleprinter</div></div>
  <div class="amb-controls"><button id="wrAmbianceToggle" type="button" aria-label="Audio off — disable ambiance" aria-pressed="true">AUDIO OFF</button><label for="wrAmbianceVolume">Volume</label><input id="wrAmbianceVolume" type="range" min="0" max="100" value="50"><output id="wrAmbianceLevel" for="wrAmbianceVolume">50%</output></div>
+ <details id="wrAmbiancePrivatePreview" style="flex-basis:100%;font-size:12px"><summary>Development only · private communications preview</summary><label for="wrAmbiancePreviewFiles">Select your audio files (MP3, WAV, OGG or M4A)</label><input id="wrAmbiancePreviewFiles" type="file" multiple accept=".mp3,.wav,.ogg,.m4a" style="width:100%;max-width:100%;margin:6px 0"><div id="wrAmbiancePreviewStatus" role="status">No private recordings loaded.</div><small>Files stay in this browser and are not uploaded. German filenames should include Luftwaffe or German.</small></details>
  <div id="wrAmbianceStatus" role="status">On · sound starts after your first click or tap.</div>
 </section>
 <footer class="war-room-footer" id="warRoomFooter">
@@ -14218,19 +14219,32 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
  // Phase 24E.1: rejected interview removed. Only individually reviewed,
  // redistribution-cleared military communications may be added to this library.
  const communications=[];
+ // Private preview files remain in this browser session, never uploaded.
+ const localURLs=[];
+ const preview=document.getElementById('wrAmbiancePreviewFiles'),previewStatus=document.getElementById('wrAmbiancePreviewStatus');
+ function clearPreview(){stopVoice();for(const url of localURLs)URL.revokeObjectURL(url);localURLs.length=0;communications.splice(0,communications.length);lastVoice=-1}
+ preview?.addEventListener('change',async()=>{
+  clearPreview();const selected=Array.from(preview.files||[]);let loaded=0;
+  for(const file of selected){if(!/\.(mp3|wav|ogg|m4a)$/i.test(file.name))continue;const url=URL.createObjectURL(file);localURLs.push(url);
+   const language=/luftwaffe|german|deutsch/i.test(file.name)?'de':'en';
+   communications.push({url,language,durationMs:12000,local:true});loaded++;
+  }
+  if(previewStatus)previewStatus.textContent=loaded?loaded+' private recording(s) loaded · session only.':'No supported recordings selected.';
+  if(active&&enabled)scheduleVoice(true);
+ });
  let voiceTimer=null,voiceAudio=null,voiceEnd=null,lastVoice=-1;
  function stopVoice(){if(voiceTimer!==null){clearTimeout(voiceTimer);voiceTimer=null}if(voiceEnd!==null){clearTimeout(voiceEnd);voiceEnd=null}if(voiceAudio){const a=voiceAudio;voiceAudio=null;a.pause();a.removeAttribute('src');a.load()}}
  function scheduleVoice(first=false){
   if(!active||!enabled||!communications.length)return;
   if(voiceTimer!==null)clearTimeout(voiceTimer);
   voiceTimer=setTimeout(async()=>{voiceTimer=null;if(!active||!enabled||blocked())return;
-   const token=generation;if(Number(volume.value)>0){
+   const token=generation;if(voiceAudio){voiceAudio.pause();voiceAudio.removeAttribute('src');voiceAudio.load();voiceAudio=null}if(voiceEnd!==null){clearTimeout(voiceEnd);voiceEnd=null}if(Number(volume.value)>0){
     const pool=communications.map((clip,i)=>({clip,i})).filter(x=>communications.length===1||x.i!==lastVoice);
     const german=pool.filter(x=>x.clip.language==='de'),english=pool.filter(x=>x.clip.language==='en');
     const group=german.length&&english.length?(Math.random()<.2?german:english):pool;
     const chosen=group[Math.floor(Math.random()*group.length)];lastVoice=chosen.i;
     const audio=new Audio();voiceAudio=audio;audio.preload='auto';audio.volume=Number(volume.value)/100*.24;
-    try{audio.src=chosen.clip.url;await audio.play();if(token!==generation||voiceAudio!==audio){audio.pause();return}
+    try{audio.src=chosen.clip.url;if(chosen.clip.local){await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('metadata timeout')),8000);audio.onloadedmetadata=()=>{clearTimeout(timer);resolve()};audio.onerror=()=>{clearTimeout(timer);reject(Error('audio unavailable'))};audio.load()});if(token!==generation||voiceAudio!==audio)return;audio.currentTime=Math.random()*Math.max(0,audio.duration-20)}await audio.play();if(token!==generation||voiceAudio!==audio){audio.pause();return}
      voiceEnd=setTimeout(()=>{if(voiceAudio===audio){audio.pause();audio.removeAttribute('src');audio.load();voiceAudio=null}voiceEnd=null},Math.min(20000,Math.max(1000,chosen.clip.durationMs||12000)));
     }catch{if(voiceAudio===audio){audio.pause();audio.removeAttribute('src');audio.load();voiceAudio=null}}
    }
@@ -14304,7 +14318,7 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
  frame.addEventListener('load',()=>{if(radioSeen){radioPower=true;reconcile()}frame.contentWindow?.postMessage({type:'warroom-ambiance-query'},origin)});
  window.addEventListener('message',e=>{if(e.origin!==origin||e.source!==frame.contentWindow||e.data?.type!=='warroom-ambiance-radio-power'||typeof e.data.power!=='boolean')return;radioPower=e.data.power;reconcile()});
  document.addEventListener('visibilitychange',reconcile);
- window.addEventListener('pagehide',()=>stop());
+ window.addEventListener('pagehide',()=>{stop();clearPreview();if(preview)preview.value='';if(previewStatus)previewStatus.textContent='No private recordings loaded.'});
  window.addEventListener('pageshow',reconcile);
  syncPanel();
 
