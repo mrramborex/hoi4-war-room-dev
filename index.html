@@ -14120,7 +14120,7 @@ window.HOI4WarRoomPhase18MPerformanceAudit=warRoomPhase18MPerformanceAudit;
 </script>
 
 <section id="wrAmbiance" aria-label="Headquarters ambiance">
- <div><strong>HEADQUARTERS AMBIANCE</strong><div>Recreated WWII wireless headquarters · static, Morse, teleprinter & archival speech</div></div>
+ <div><strong>HEADQUARTERS AMBIANCE</strong><div>Recreated WWII wireless headquarters · static, Morse & teleprinter</div></div>
  <div class="amb-controls"><button id="wrAmbianceToggle" type="button" aria-label="Audio off — disable ambiance" aria-pressed="true">AUDIO OFF</button><label for="wrAmbianceVolume">Volume</label><input id="wrAmbianceVolume" type="range" min="0" max="100" value="50"><output id="wrAmbianceLevel" for="wrAmbianceVolume">50%</output></div>
  <div id="wrAmbianceStatus" role="status">On · sound starts after your first click or tap.</div>
 </section>
@@ -14215,21 +14215,28 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
  if(!toggle||!volume||!level||!status||!nav||!wrap||!frame)return;
  const key='wr.ambiance.volume.v2',origin=new URL(frame.src).origin;
  let ctx=null,source=null,gain=null,active=false,generation=0,radioPower=false,radioSeen=false,enabled=true,unlocked=false,starting=false,unsupported=false;
- // Archival male speech, not synthetic voices. Source: Wikimedia Commons,
- // VADM Hoover at Guam.ogg, 23 February 1945, public-domain US Navy recording.
- // https://commons.wikimedia.org/wiki/File:VADM_Hoover_at_Guam.ogg
- let voiceTimer=null,voiceEnd=null,voiceAudio=null,voiceIndex=-1;
- const archiveURL='https://commons.wikimedia.org/wiki/Special:Redirect/file/VADM%20Hoover%20at%20Guam.ogg';
- const offsets=[28,53,81,109,141,169,196,224,251,279,308,337,366,395,425,454,483,512,542,571];
+ // Phase 24E.1: rejected interview removed. Only individually reviewed,
+ // redistribution-cleared military communications may be added to this library.
+ const communications=[];
+ let voiceTimer=null,voiceAudio=null,voiceEnd=null,lastVoice=-1;
  function stopVoice(){if(voiceTimer!==null){clearTimeout(voiceTimer);voiceTimer=null}if(voiceEnd!==null){clearTimeout(voiceEnd);voiceEnd=null}if(voiceAudio){const a=voiceAudio;voiceAudio=null;a.pause();a.removeAttribute('src');a.load()}}
- function scheduleVoice(first=false){if(!active||!enabled)return;if(voiceTimer!==null)clearTimeout(voiceTimer);voiceTimer=setTimeout(async()=>{voiceTimer=null;if(!active||!enabled||blocked())return;const token=generation;
- if(Number(volume.value)>0){let next=(voiceIndex+1+Math.floor(Math.random()*(offsets.length-1)))%offsets.length;voiceIndex=next;
- const audio=new Audio();voiceAudio=audio;audio.preload='metadata';audio.volume=0;
- try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('metadata timeout')),10000);audio.onloadedmetadata=()=>{clearTimeout(timer);resolve()};audio.onerror=()=>{clearTimeout(timer);reject(Error('archive unavailable'))};audio.src=archiveURL;audio.load()});
- if(token!==generation||voiceAudio!==audio)return;audio.currentTime=offsets[next];await audio.play();if(token!==generation||voiceAudio!==audio){audio.pause();return}
- audio.volume=Number(volume.value)/100*.24;voiceEnd=setTimeout(()=>{if(voiceAudio===audio){audio.pause();audio.removeAttribute('src');audio.load();voiceAudio=null}voiceEnd=null},5000+Math.random()*4000);
- }catch{if(voiceAudio===audio){audio.pause();audio.removeAttribute('src');audio.load();voiceAudio=null}}}
- if(token===generation)scheduleVoice()},first?5000:22000+Math.random()*24000)}
+ function scheduleVoice(first=false){
+  if(!active||!enabled||!communications.length)return;
+  if(voiceTimer!==null)clearTimeout(voiceTimer);
+  voiceTimer=setTimeout(async()=>{voiceTimer=null;if(!active||!enabled||blocked())return;
+   const token=generation;if(Number(volume.value)>0){
+    const pool=communications.map((clip,i)=>({clip,i})).filter(x=>communications.length===1||x.i!==lastVoice);
+    const german=pool.filter(x=>x.clip.language==='de'),english=pool.filter(x=>x.clip.language==='en');
+    const group=german.length&&english.length?(Math.random()<.2?german:english):pool;
+    const chosen=group[Math.floor(Math.random()*group.length)];lastVoice=chosen.i;
+    const audio=new Audio();voiceAudio=audio;audio.preload='auto';audio.volume=Number(volume.value)/100*.24;
+    try{audio.src=chosen.clip.url;await audio.play();if(token!==generation||voiceAudio!==audio){audio.pause();return}
+     voiceEnd=setTimeout(()=>{if(voiceAudio===audio){audio.pause();audio.removeAttribute('src');audio.load();voiceAudio=null}voiceEnd=null},Math.min(20000,Math.max(1000,chosen.clip.durationMs||12000)));
+    }catch{if(voiceAudio===audio){audio.pause();audio.removeAttribute('src');audio.load();voiceAudio=null}}
+   }
+   if(token===generation)scheduleVoice();
+  },first?5000:15000+Math.random()*20000);
+ }
  const prefKey='wr.ambiance.enabled.v1';try{enabled=localStorage.getItem(prefKey)!=='off'}catch{}
  try{const saved=localStorage.getItem(key);if(saved!==null&&Number.isFinite(+saved))volume.value=String(Math.max(0,Math.min(100,+saved)))}catch{}
  function updateVolume(){level.textContent=volume.value+'%';if(gain&&ctx)gain.gain.setTargetAtTime(Number(volume.value)/100*.65,ctx.currentTime,.04)}
@@ -14277,7 +14284,7 @@ window.HOI4WarRoomPhase18NReleaseGate=warRoomPhase18NReleaseGate;
    await current.resume();
    if(token!==generation)return;
    if(!enabled||blocked()||current.state!=='running'){stop('Paused · audio unavailable or interrupted.');return}
-   starting=false;active=true;unlocked=true;updateVolume();paint('On · wireless room sound and occasional archival speech; TOBS takes priority.');scheduleVoice(true);
+   starting=false;active=true;unlocked=true;updateVolume();paint('On · wireless room sound and randomized signals; TOBS takes priority.');scheduleVoice(true);
   }catch{if(token===generation)stop('On · sound starts after a click or tap when available.')}
  }
  updateVolume();
