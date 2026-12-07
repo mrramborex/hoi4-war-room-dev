@@ -1,7 +1,7 @@
 {
   "version": 1,
   "phase": "23C.6",
-  "updated_on": "2026-11-30",
+  "updated_on": "2026-12-07",
   "scope": "Actual 1939-1945 source recordings and wartime performances; research only; do not add to playable radio until exact audio file and all underlying rights cleared",
   "rights_rule": "public_domain_or_explicit_free_reuse_only",
   "items": [
@@ -304,6 +304,48 @@
       "composition_rights_evidence": "Commons identifies public-domain Sousa composition and official-duty 1956 adaptation/lyrics; latter postdates game period.",
       "reason": "Postwar lyrics, modern master, independent checksum and international rights not verified.",
       "station_fit": "United States; not suitable for strict wartime programming"
+    },
+    {
+      "title": "Coahoma County field recordings (collection lead, not a track)",
+      "performer": "Various documented Mississippi Delta performers",
+      "year": 1941,
+      "kind": "authentic 1941–1942 civilian field recordings",
+      "source_url": "https://www.loc.gov/item/2002522628",
+      "rights_url": "https://www.loc.gov/collections/john-a-lomax-and-alan-lomax-papers/about-this-collection/rights-and-access/",
+      "reason": "Archive explicitly warns duplication may be restricted; no exact full musical master, performer release, composition clearance or checksum established.",
+      "station_fit": "United States",
+      "status": "excluded_unverified",
+      "checked_on": "2026-12-07"
+    },
+    {
+      "title": "Ja, vi elsker dette landet",
+      "performer": "Carsten Woll; Fred Bachman (piano)",
+      "year": 1913,
+      "recording_date": "1913-10-08",
+      "kind": "authentic older Norwegian vocal recording",
+      "source_url": "https://www.loc.gov/item/jukebox-133878/",
+      "rights_url": "https://www.loc.gov/collections/national-jukebox/about-this-collection/rights-and-access/",
+      "original_catalog": "Victor 65598; B-13923 take 1",
+      "composition": "Rikard Nordraak; lyrics Bjørnstjerne Bjørnson",
+      "reason": "Exact recording identified but first publication date, arrangement rights, exact downloadable file and checksum not verified; UCSB source is outside the LC Labs bulk dataset.",
+      "station_fit": "Norway",
+      "status": "excluded_unverified",
+      "checked_on": "2026-12-07"
+    },
+    {
+      "title": "Den store, hvide flok",
+      "performer": "Carsten Woll; Fred Bachman (piano)",
+      "year": 1913,
+      "recording_date": "1913-10-08",
+      "kind": "authentic older Norwegian hymn",
+      "source_url": "https://www.loc.gov/item/jukebox-133871/",
+      "rights_url": "https://www.loc.gov/collections/national-jukebox/about-this-collection/rights-and-access/",
+      "original_catalog": "Victor 65687; B-13915 take 1",
+      "composition": "Edvard Grieg (catalog credit)",
+      "reason": "Lyric and arrangement evidence, original publication and exact file checksum not established.",
+      "station_fit": "Norway",
+      "status": "excluded_unverified",
+      "checked_on": "2026-12-07"
     }
   ],
   "discovery_sources": [
